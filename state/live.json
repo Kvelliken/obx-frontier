@@ -102,6 +102,45 @@
     },
     "omsetning": 0.0606,
     "merknader": []
+   },
+   {
+    "beslutningsdato": "2026-12-02",
+    "vekter": {
+     "EQNR.OL": 0.096468,
+     "ODL.OL": 0.094959,
+     "DNB.OL": 0.073652,
+     "STB.OL": 0.092017,
+     "PROT.OL": 0.045336,
+     "SB1NO.OL": 0.048976,
+     "MING.OL": 0.042903,
+     "NONG.OL": 0.057556,
+     "SPOL.OL": 0.039561,
+     "KOG.OL": 0.060957,
+     "WWI.OL": 0.10124,
+     "VEI.OL": 0.092968,
+     "NORCO.OL": 0.03378,
+     "PEXIP.OL": 0.043635,
+     "SATS.OL": 0.075994
+    },
+    "vekter_for": {
+     "DNB.OL": 0.071044,
+     "EQNR.OL": 0.093083,
+     "KOG.OL": 0.063024,
+     "MING.OL": 0.037854,
+     "NONG.OL": 0.057228,
+     "NORCO.OL": 0.046554,
+     "ODL.OL": 0.085784,
+     "PEXIP.OL": 0.053987,
+     "PROT.OL": 0.049336,
+     "SATS.OL": 0.07968,
+     "SB1NO.OL": 0.048808,
+     "SPOL.OL": 0.038568,
+     "STB.OL": 0.09123,
+     "VEI.OL": 0.086694,
+     "WWI.OL": 0.097123
+    },
+    "omsetning": 0.0329,
+    "merknader": []
    }
   ],
   "bayes_stein": [
@@ -204,6 +243,45 @@
      "WWI.OL": 0.062224
     },
     "omsetning": 0.0935,
+    "merknader": []
+   },
+   {
+    "beslutningsdato": "2026-12-02",
+    "vekter": {
+     "VAR.OL": 0.081407,
+     "ODL.OL": 0.065588,
+     "GJF.OL": 0.079788,
+     "MING.OL": 0.065007,
+     "NONG.OL": 0.038678,
+     "SPOL.OL": 0.032291,
+     "KIT.OL": 0.040347,
+     "WWI.OL": 0.066109,
+     "VEI.OL": 0.137407,
+     "NORCO.OL": 0.044354,
+     "ORK.OL": 0.09432,
+     "PEXIP.OL": 0.056454,
+     "TEL.OL": 0.049274,
+     "KID.OL": 0.044568,
+     "SATS.OL": 0.104409
+    },
+    "vekter_for": {
+     "BNOR.OL": 0.023956,
+     "GJF.OL": 0.086584,
+     "KID.OL": 0.043311,
+     "KIT.OL": 0.046922,
+     "MING.OL": 0.066516,
+     "NONG.OL": 0.045309,
+     "NORCO.OL": 0.055022,
+     "ODL.OL": 0.058162,
+     "ORK.OL": 0.093188,
+     "PEXIP.OL": 0.062233,
+     "SATS.OL": 0.094746,
+     "TEL.OL": 0.059233,
+     "VAR.OL": 0.0664,
+     "VEI.OL": 0.139165,
+     "WWI.OL": 0.059252
+    },
+    "omsetning": 0.0736,
     "merknader": []
    }
   ]
