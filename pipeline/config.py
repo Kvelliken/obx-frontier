@@ -45,5 +45,3 @@ def _validate(raw: dict) -> None:
         raise ValueError("maks_vekt × maks_antall må være minst 1, ellers kan porteføljen ikke bli fullinvestert.")
     if o["min_antall"] > o["maks_antall"]:
         raise ValueError("min_antall kan ikke være større enn maks_antall.")
-    if raw["estimering"]["hovedmetode"] not in ("black_litterman", "bayes_stein"):
-        raise ValueError("hovedmetode må være 'black_litterman' eller 'bayes_stein'.")

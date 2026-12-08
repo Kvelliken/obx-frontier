@@ -31,8 +31,7 @@ risikofri_rente:
 estimering:
   vindu_uker: 156                   # 3 år med ukentlige avkastninger
   min_dekning: 0.95                 # aksjen må ha kurs i minst 95 % av ukene i vinduet
-  hovedmetode: black_litterman      # "black_litterman" eller "bayes_stein" – vises først på siden
-  black_litterman:
+  black_litterman:                  # forventet avkastning: likevekt fra markedsvektene, justert mot historiske snitt
     tau: 0.05                       # usikkerhet i likevektsavkastningen
     risikoaversjon: 2.5             # delta i π = δ·Σ·w_marked
 

@@ -27,7 +27,7 @@ class Estimate:
     tickers: list[str]
     mu_excess: np.ndarray    # forventet årlig meravkastning over risikofri rente
     cov: np.ndarray          # årlig kovarians
-    market_w: np.ndarray     # markedsvekter i universet (brukt i BL, og som referansepunkt)
+    market_w: np.ndarray     # markedsvekter i universet (brukt i Black–Litterman, og som referansepunkt)
     info: dict
 
 
@@ -133,22 +133,11 @@ def estimate(md, uni: Universe, cfg, asof: pd.Timestamp, method: str) -> Estimat
     S_w = lw.covariance_                       # ukentlig
     S = S_w * WEEKS
     mu_hat_w = R.mean().to_numpy()             # ukentlig aritmetisk snitt
-    T, N = R.shape
+    T = len(R)
     w_mkt, mkt_src = _market_weights(md, tickers, asof, uni.adv_mnok.reindex(tickers))
     info = {"observasjoner": int(T), "lw_shrinkage": float(lw.shrinkage_), "markedsvekter": mkt_src}
 
-    if method == "bayes_stein":
-        # Jorion (1986): krymper snittene mot avkastningen til minimum-varians-porteføljen
-        Sinv = np.linalg.inv(S_w)
-        ones = np.ones(N)
-        mu0 = ones @ Sinv @ mu_hat_w / (ones @ Sinv @ ones)
-        d = mu_hat_w - mu0
-        phi = (N + 2) / ((N + 2) + T * d @ Sinv @ d)
-        phi = float(np.clip(phi, 0, 1))
-        mu = ((1 - phi) * mu_hat_w + phi * mu0) * WEEKS
-        mu_excess = mu - rf
-        info["krympingsgrad"] = phi
-    elif method == "black_litterman":
+    if method == "black_litterman":
         bl = e["black_litterman"]
         tau, delta = float(bl["tau"]), float(bl["risikoaversjon"])
         pi = delta * S @ w_mkt                           # likevekts-meravkastning

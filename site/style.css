@@ -45,7 +45,7 @@ button { font: inherit; color: inherit; }
 /* ── topp ── */
 .top {
   max-width: var(--w); margin: 0 auto; padding: 2.5rem 1.25rem 1.5rem;
-  display: grid; grid-template-columns: 1fr auto; grid-template-areas: "brand switch" "status status";
+  display: grid; grid-template-columns: 1fr; grid-template-areas: "brand" "status";
   gap: 1rem 2rem; align-items: end;
 }
 .brand { grid-area: brand; }
@@ -56,14 +56,6 @@ button { font: inherit; color: inherit; }
 .lede { margin-top: 0.6rem; color: var(--ink-2); max-width: 52ch; }
 .status { grid-area: status; color: var(--ink-2); font-size: 0.925rem; display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; }
 .status b { color: var(--ink); font-weight: 600; }
-
-.switch { grid-area: switch; display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; background: var(--panel); }
-.switch button {
-  border: 0; background: transparent; padding: 0.45rem 1rem; border-radius: 999px; cursor: pointer;
-  font-weight: 500; color: var(--ink-2); white-space: nowrap;
-}
-.switch button[aria-checked="true"] { background: var(--fjord); color: var(--panel); }
-.switch button small { font-weight: 400; opacity: 0.8; margin-left: 0.3rem; }
 
 .demo-banner {
   max-width: var(--w); margin: 0 auto 1rem; padding: 0.7rem 1.25rem;
@@ -160,15 +152,12 @@ tr.out td { color: var(--ink-2); }
 .foot p { max-width: 80ch; }
 
 @media (max-width: 900px) {
-  .top { grid-template-columns: 1fr; grid-template-areas: "brand" "switch" "status"; }
-  .switch { justify-self: start; }
   .hero, .hold-grid, .changes { grid-template-columns: 1fr; gap: 2rem; }
   .chart-tall { height: 380px; }
 }
 @media (max-width: 520px) {
   .chart-tall { height: 320px; }
   .chart-mid { height: 260px; }
-  .switch button { padding: 0.45rem 0.75rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }

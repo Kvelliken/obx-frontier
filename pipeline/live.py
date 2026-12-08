@@ -14,7 +14,8 @@ import pandas as pd
 from .engine import Portfolio, decide
 
 log = logging.getLogger(__name__)
-METHODS = ("black_litterman", "bayes_stein")
+# Bayes–Stein ble fjernet i desember 2026. Gamle oppføringer for den i live.json blir liggende urørt.
+METHODS = ("black_litterman",)
 
 
 def load_state(path: Path) -> dict:
@@ -53,7 +54,7 @@ def replay(entries: list[dict], rets: pd.DataFrame, cost: float) -> Portfolio:
 
 
 def update_live(md, cfg, state: dict, rets: pd.DataFrame) -> dict:
-    """Rebalanserer hver metode hvis det ikke er gjort i inneværende måned. Returnerer dagens beslutninger."""
+    """Rebalanserer hvis det ikke er gjort i inneværende måned. Returnerer dagens beslutninger."""
     cost = float(cfg["optimering"]["transaksjonskostnad"])
     latest = rets.index[-1]
     decisions = {}
