@@ -70,18 +70,51 @@ def _weekly_returns(md, tickers, asof, weeks):
     return r.dropna(axis=0, how="any")
 
 
-def _market_weights(md, tickers, asof, adv: pd.Series) -> tuple[np.ndarray, str]:
+MAKS_AVVIK_MARKEDSVERDI = 10  # markedsverdi/omsetning over 10 × medianen i universet regnes som feil
+
+
+def shares_at(md, ticker: str, asof: pd.Timestamp) -> float:
+    """Antall aksjer på beslutningsdatoen, på samme splittgrunnlag som kursene.
+
+    Bruker medianen av de tre siste verdiene Yahoo har rapportert før eller på datoen,
+    slik at én enkelt feilverdi ikke slår gjennom. Tall fra etter beslutningsdatoen
+    brukes aldri. Mangler historikk: NaN.
+    """
+    hist = md.shares.get(ticker)
+    if hist is None or len(hist) == 0:
+        return np.nan
+    known = hist.loc[:asof]
+    if known.empty:
+        return np.nan
+    return float(known.iloc[-3:].median()) if len(known) >= 3 else float(known.iloc[-1])
+
+
+def market_caps(md, tickers, asof, adv: pd.Series) -> tuple[pd.Series, list[str], str]:
+    """Markedsverdi per aksje på beslutningsdatoen.
+
+    Aksjer uten historisk antall, eller med en markedsverdi som er urimelig høy i forhold
+    til omsetningen, får reserveverdien omsetning × median(markedsverdi/omsetning), der
+    medianen regnes uten de avviste. Returnerer (markedsverdi, aksjer med reserve, kilde).
+    """
     price = md.close.loc[:asof, tickers].iloc[-1]
-    shares = md.shares.reindex(tickers)
-    mcap = price * shares
+    shares = pd.Series({t: shares_at(md, t, asof) for t in tickers}, dtype=float)
+    mcap = (price * shares).where(lambda x: x > 0)
+    ratio = mcap / adv
+    rejected = ratio > MAKS_AVVIK_MARKEDSVERDI * ratio.median()
+    mcap = mcap.mask(rejected)
     if mcap.notna().mean() >= 0.8:
-        # manglende markedsverdi erstattes med median av (markedsverdi/omsetning) × omsetning
-        ratio = (mcap / adv).median()
-        mcap = mcap.fillna(adv * ratio)
-        src = "markedsverdi"
+        fallback = list(mcap.index[mcap.isna()])
+        mcap = mcap.fillna(adv * (mcap / adv).median())
+        src = "markedsverdi" + (f" (omsetning for {len(fallback)} aksjer)" if fallback else "")
     else:
-        mcap = adv.copy()
+        fallback = list(tickers)
+        mcap = adv.astype(float).copy()
         src = "omsetning (markedsverdi manglet)"
+    return mcap, fallback, src
+
+
+def _market_weights(md, tickers, asof, adv: pd.Series) -> tuple[np.ndarray, str]:
+    mcap, _, src = market_caps(md, tickers, asof, adv)
     w = mcap.clip(lower=0).to_numpy(dtype=float)
     return w / w.sum(), src
 

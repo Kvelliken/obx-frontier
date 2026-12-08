@@ -214,7 +214,7 @@
         ? `Faktisk sporing fra ${dateLong(M.live.start)}. Vektene lagres i repoet ved hver rebalansering, og avkastningen regnes etter ${pct(S.transaksjonskostnad, 2)} i transaksjonskostnad.`
         : "";
     } else {
-      $("#perfSub").textContent = `Simulert fra ${dateLong(S.backtest_start)} med samme regler som live: månedlig rebalansering, kun data som var tilgjengelig på hvert tidspunkt, og ${pct(S.transaksjonskostnad, 2)} i transaksjonskostnad. Kandidatlisten er dagens OSEBX-selskaper, så selskaper som har falt ut av børsen er ikke med. Det gjør backtesten for optimistisk.`;
+      $("#perfSub").textContent = `Simulert fra ${dateLong(src.nokkeltall && src.nokkeltall.fra)} med samme regler som live: månedlig rebalansering, kun data som var tilgjengelig på hvert tidspunkt, og ${pct(S.transaksjonskostnad, 2)} i transaksjonskostnad. Kandidatlisten er dagens OSEBX-selskaper, så selskaper som har falt ut av børsen er ikke med. Det gjør backtesten for optimistisk.`;
     }
     if (!src.serie) {
       empty.hidden = false; body.hidden = true;
@@ -324,7 +324,7 @@
       <p>Kovariansen mellom aksjene beregnes fra ukentlige, utbyttejusterte avkastninger de siste ${S.vindu_uker} ukene. Den krympes mot en enklere struktur med Ledoit–Wolf-metoden${e.lw_shrinkage != null ? ` (krympingsgrad i dag: ${pct(e.lw_shrinkage, 0)})` : ""}, fordi rå historiske korrelasjoner gir ustabile vekter.</p>`;
     const bs = `
       <h3>Forventet avkastning: Bayes–Stein</h3>
-      <p>Historiske snitt er svært usikre. Bayes–Stein-metoden (Jorion, 1986) trekker hver aksjes snittavkastning mot avkastningen til minimum-varians-porteføljen. Jo mer spredt og støyete snittene er, jo sterkere trekkes de sammen${e.krympingsgrad != null ? `. I dag trekkes de ${pct(e.krympingsgrad, 0)} av veien` : ""}.</p>`;
+      <p>Historiske snitt er svært usikre. Bayes–Stein-metoden (Jorion, 1986) trekker hver aksjes snittavkastning mot avkastningen til minimum-varians-porteføljen. Jo mer støy det er i snittene, jo sterkere trekkes de sammen. Jo mer snittene spriker i forhold til støyen, jo mindre trekkes de sammen${e.krympingsgrad != null ? `. I dag trekkes de ${pct(e.krympingsgrad, 0)} av veien` : ""}.</p>`;
     const bl = `
       <h3>Forventet avkastning: Black–Litterman</h3>
       <p>Utgangspunktet er avkastningen markedet «krever» for å holde dagens markedsvekter (likevektsavkastning). Den justeres mot de historiske snittene, men bare så mye som usikkerheten i snittene tillater. Resultatet er mer stabile vekter som ligner mer på indeksen${e.tau != null ? ` (τ = ${num(e.tau)}, risikoaversjon ${num(e.risikoaversjon, 1)})` : ""}.</p>`;
