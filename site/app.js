@@ -59,16 +59,6 @@
       `<span>Neste rebalansering: <b>${esc(DATA.neste_rebalansering.charAt(0).toLowerCase() + DATA.neste_rebalansering.slice(1))}</b></span>` +
       `<span>Risikofri rente: <b>${pct(DATA.risikofri.rente, 2)}</b>, ${esc(DATA.risikofri.kilde)}</span>`;
 
-    const sw = $("#methodSwitch");
-    const keys = [DATA.hovedmetode, ...Object.keys(DATA.metoder).filter((k) => k !== DATA.hovedmetode)];
-    sw.innerHTML = keys.map((k) => `<button role="radio" data-m="${k}">${esc(DATA.metoder[k].navn)}${k === DATA.hovedmetode ? "<small>hovedmetode</small>" : ""}</button>`).join("");
-    sw.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) select(b.dataset.m); });
-    sw.addEventListener("keydown", (e) => {
-      if (!["ArrowLeft", "ArrowRight"].includes(e.key)) return;
-      const i = keys.indexOf(method); const n = keys[(i + (e.key === "ArrowRight" ? 1 : keys.length - 1)) % keys.length];
-      select(n); sw.querySelector(`[data-m="${n}"]`).focus();
-    });
-
     $("#perfTabs").addEventListener("click", (e) => {
       const b = e.target.closest("button"); if (!b) return;
       period = b.dataset.p;
@@ -76,18 +66,13 @@
       renderPerf();
     });
 
-    const m = new URLSearchParams(location.search).get("metode");
     $("#app").hidden = false;
-    select(DATA.metoder[m] ? m : DATA.hovedmetode);
+    select(DATA.hovedmetode);
     window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => select(method));
   }
 
   function select(m) {
     method = m;
-    document.querySelectorAll("#methodSwitch button").forEach((b) => {
-      const on = b.dataset.m === m;
-      b.setAttribute("aria-checked", String(on)); b.tabIndex = on ? 0 : -1;
-    });
     const M = DATA.metoder[m];
     if (period === "live" && !M.live.serie) period = "backtest";
     document.querySelectorAll("#perfTabs button").forEach((x) => x.setAttribute("aria-selected", String(x.dataset.p === period)));
@@ -157,6 +142,8 @@
     else rows.push(["Omsetning ved siste rebalansering", pct(p.omsetning, 0), `grense ${pct(DATA.innstillinger.maks_omsetning, 0)}`]);
     $("#nowStats").innerHTML = rows.map(([a, b, c]) => `<dt>${a}</dt><dd>${b}<small>${c}</small></dd>`).join("");
     const notes = [...p.merknader];
+    const a = M.backtest.anslag_mot_utfall;
+    if (f && a) notes.push(`Forventet avkastning er modellens anslag, ikke et løfte. I backtesten var anslaget i snitt ${pct(a.forventet)} per år, mens oppnådd avkastning de neste 12 månedene var ${pct(a.oppnadd)} i snitt (${a.antall} rebalanseringer). Enkeltår har avveket mye fra anslaget.`);
     notes.push("Estimatene oppdateres hver børsdag. Vektene endres bare ved månedlig rebalansering.");
     $("#nowNotes").textContent = notes.join(" ");
   }
@@ -259,6 +246,9 @@
     ] }, options: o2 });
 
     const k = src.nokkeltall;
+    // årlig avkastning regnet om fra noen få måneder sier lite, så den vises først etter ett år
+    const shortLive = period === "live" && k && (new Date(k.til) - new Date(k.fra)) / 864e5 < 365;
+    if (shortLive) $("#perfSub").textContent += " Årlig avkastning vises når sporingen har vart i ett år.";
     const rows = [
       ["Total avkastning", "total", (x) => pct(x)],
       ["Årlig avkastning", "arlig", (x) => pct(x)],
@@ -268,7 +258,7 @@
       ["Beta mot " + DATA.indeks, "beta", (x) => num(x)],
       ["Tracking error", "tracking_error", (x) => pct(x)],
       ["Informasjonsrate", "informasjonsrate", (x) => num(x)],
-    ];
+    ].filter(([, key]) => !(shortLive && key === "arlig"));
     $("#metricTable tbody").innerHTML = k ? rows.map(([l, key, f]) =>
       `<tr><td>${l}</td><td class="num">${f(k.portefolje[key])}</td><td class="num">${f(k.indeks[key])}</td></tr>`).join("")
       : `<tr><td colspan="3">For kort periode til å beregne nøkkeltall.</td></tr>`;
@@ -322,9 +312,6 @@
       <p>Utgangspunktet er alle aksjer i ${esc(DATA.indeks)}. En aksje er med bare hvis median dagsomsetning de siste tre månedene er minst ${nf(0).format(S.min_omsetning_mnok)} MNOK, den har handlet nesten hver dag, og den har minst ${Math.round(S.vindu_uker / 52)} års kurshistorikk.</p>
       <h3>Risiko</h3>
       <p>Kovariansen mellom aksjene beregnes fra ukentlige, utbyttejusterte avkastninger de siste ${S.vindu_uker} ukene. Den krympes mot en enklere struktur med Ledoit–Wolf-metoden${e.lw_shrinkage != null ? ` (krympingsgrad i dag: ${pct(e.lw_shrinkage, 0)})` : ""}, fordi rå historiske korrelasjoner gir ustabile vekter.</p>`;
-    const bs = `
-      <h3>Forventet avkastning: Bayes–Stein</h3>
-      <p>Historiske snitt er svært usikre. Bayes–Stein-metoden (Jorion, 1986) trekker hver aksjes snittavkastning mot avkastningen til minimum-varians-porteføljen. Jo mer støy det er i snittene, jo sterkere trekkes de sammen. Jo mer snittene spriker i forhold til støyen, jo mindre trekkes de sammen${e.krympingsgrad != null ? `. I dag trekkes de ${pct(e.krympingsgrad, 0)} av veien` : ""}.</p>`;
     const bl = `
       <h3>Forventet avkastning: Black–Litterman</h3>
       <p>Utgangspunktet er avkastningen markedet «krever» for å holde dagens markedsvekter (likevektsavkastning). Den justeres mot de historiske snittene, men bare så mye som usikkerheten i snittene tillater. Resultatet er mer stabile vekter som ligner mer på indeksen${e.tau != null ? ` (τ = ${num(e.tau)}, risikoaversjon ${num(e.risikoaversjon, 1)})` : ""}.</p>`;
@@ -339,6 +326,6 @@
       </ul>
       <p>Antallsgrensen gjør problemet vanskelig å løse eksakt. Modellen løser derfor først uten den, beholder de største posisjonene og løser på nytt til alle krav er oppfylt.</p>
       <p>Beslutningen tas etter børsslutt første handelsdag i måneden, og handelen regnes til sluttkurs dagen etter.</p>`;
-    $("#methodProse").innerHTML = common + (method === "bayes_stein" ? bs : bl) + rules;
+    $("#methodProse").innerHTML = common + bl + rules;
   }
 })();

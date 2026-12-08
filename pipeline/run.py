@@ -19,7 +19,7 @@ import pandas as pd
 
 from .config import ROOT, load_config
 from .data import load_market_data, synthetic_market_data
-from .engine import daily_returns, metrics, run_backtest, series_payload, yearly_returns
+from .engine import daily_returns, forecast_vs_outcome, metrics, run_backtest, series_payload, yearly_returns
 from .live import METHODS, load_state, replay, save_state, update_live
 from .model import estimate, select_universe
 from .optimizer import efficient_frontier, tangency
@@ -27,7 +27,7 @@ from .optimizer import efficient_frontier, tangency
 log = logging.getLogger("obx")
 MONTHS = ["januar", "februar", "mars", "april", "mai", "juni", "juli",
           "august", "september", "oktober", "november", "desember"]
-METHOD_NAMES = {"black_litterman": "Black–Litterman", "bayes_stein": "Bayes–Stein"}
+METHOD_NAMES = {"black_litterman": "Black–Litterman"}
 
 
 def r4(x):
@@ -132,6 +132,7 @@ def method_report(md, cfg, method, state, rets, bt_port, bt_log, adv_all):
         "arlig": yearly_returns(bt_nav, md.bench) if len(bt_nav) else [],
         "rebalanseringer": bt_log,
         "snitt_omsetning": r4(np.mean([x["omsetning"] for x in bt_log[1:]])) if len(bt_log) > 1 else None,
+        "anslag_mot_utfall": forecast_vs_outcome(bt_nav, bt_log),
     }
     lv = {
         "start": entries[0]["beslutningsdato"] if entries else None,
@@ -200,7 +201,7 @@ def main():
         "siste_kursdato": latest.strftime("%Y-%m-%d"),
         "neste_rebalansering": f"Første handelsdag i {MONTHS[nxt.month - 1]} {nxt.year}",
         "demo": bool(args.demo),
-        "hovedmetode": cfg["estimering"]["hovedmetode"],
+        "hovedmetode": METHODS[0],
         "indeks": cfg["referanseindeks"]["navn"],
         "risikofri": {"rente": r4(float(md.rf_annual.iloc[-1])), "kilde": md.rf_source},
         "univers": {

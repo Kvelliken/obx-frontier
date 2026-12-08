@@ -68,7 +68,7 @@ rebalanseres første handelsdag i hver måned.
 | Når | Hva |
 |---|---|
 | Hver børsdag 17:00 UTC | Nye kurser, nye estimater, ny effisient front, oppdatert backtest og live-avkastning |
-| Første kjøring i en ny måned | Ny portefølje for begge metoder, lagret i `state/live.json` |
+| Første kjøring i en ny måned | Ny portefølje, lagret i `state/live.json` |
 | Når du pusher en endring | Samme som daglig kjøring. Live-porteføljen byttes likevel først neste måned |
 
 Feiler en kjøring (for eksempel fordi Yahoo er nede), blir forrige versjon av siden
@@ -83,7 +83,6 @@ trenger tre års kurshistorikk før de kan velges.
 **Endre regler:** Alt ligger i `config.yaml`, med forklaring på hver linje. Eksempler:
 - Større portefølje: `portefoljestorrelse_nok`. Da blir likviditetsgrensen per aksje strengere.
 - Strengere likviditet: `min_median_omsetning_mnok`.
-- Bytte hovedmetode på siden: `hovedmetode: bayes_stein`.
 
 **Starte live-sporingen på nytt:** Slett `state/live.json` og commit.
 
@@ -127,13 +126,16 @@ posisjon slik at den kan selges på én dag med høyst 20 % av dagsomsetningen.
 **Kovarians.** Ukentlige, utbyttejusterte avkastninger over tre år, krympet med
 Ledoit–Wolf.
 
-**Forventet avkastning, to metoder som begge beregnes:**
-- *Black–Litterman:* likevektsavkastning π = δΣw fra markedsvektene i universet
-  (antall aksjer på beslutningsdatoen fra Yahoo × kurs), justert mot historiske snitt med
-  usikkerhet lik standardfeilen til snittet. τ = 0,05, δ = 2,5.
-- *Bayes–Stein (Jorion 1986):* historiske snitt krympet mot avkastningen til
-  minimum-varians-porteføljen. Jo mer støy i snittene, jo mer krymping. Jo mer snittene
-  spriker i forhold til støyen, jo mindre krymping.
+**Forventet avkastning (Black–Litterman).** Likevektsavkastning π = δΣw fra
+markedsvektene i universet (antall aksjer på beslutningsdatoen fra Yahoo × kurs), justert
+mot historiske snitt med usikkerhet lik standardfeilen til snittet. τ = 0,05, δ = 2,5.
+Siden viser hvor godt anslagene har truffet i backtesten: snittet av forventet avkastning
+ved hver rebalansering mot oppnådd avkastning de neste 12 månedene.
+
+Bayes–Stein ble også beregnet frem til desember 2026, men er fjernet. I backtesten ga den
+omtrent samme avkastning som Black–Litterman (17,3 mot 17,0 % i året), men med større
+avvik fra indeksen og større fall. Anslagene var i snitt rundt 10 prosentpoeng høyere enn
+det som ble oppnådd. Gamle live-oppføringer for Bayes–Stein ligger fortsatt i `state/live.json`.
 
 **Optimering.** Maks Sharpe-ratio med risikofri rente lik 3 mnd. NIBOR (SSB, tabell
 10701), løst som et konvekst kvadratisk problem med cvxpy/Clarabel. Grenser: kun long,
@@ -164,7 +166,7 @@ handlet beløp. Backtest og live bruker nøyaktig samme kode.
 - *Tidligere feil:* Før desember 2026 brukte modellen dagens antall aksjer også bakover i tid.
   Norwegian Air Shuttle fikk da 71–89 % av markedsvekten i 2016–2018, og Black–Litterman
   holdt aksjen på grensen på 20 %. Backtesten for Black–Litterman fra før rettingen er derfor
-  misvisende. Bayes–Stein bruker ikke markedsvekter og ble ikke påvirket.
+  misvisende.
 - *Yahoo Finance* er gratis, men uoffisiell og har av og til hull eller feil i kursene.
   Åpenbare engangsfeil fjernes automatisk.
 
@@ -179,7 +181,7 @@ requirements.txt         Python-pakker
 pipeline/
   run.py                 hovedskriptet
   data.py                Yahoo, SSB, rensing, demodata
-  model.py               univers, Ledoit–Wolf, Bayes–Stein, Black–Litterman
+  model.py               univers, markedsvekter, Ledoit–Wolf, Black–Litterman
   optimizer.py           maks Sharpe, antallsgrense, effisient front
   engine.py              beslutning, simulering, backtest, nøkkeltall
   live.py                live-logg

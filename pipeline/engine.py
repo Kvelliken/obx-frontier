@@ -97,6 +97,33 @@ class Portfolio:
         return pd.Series(self.nav, dtype=float)
 
 
+def expected_return(md, dec: Decision) -> float:
+    """Modellens forventede årlige avkastning for målporteføljen på beslutningsdatoen."""
+    w = dec.weights.reindex(dec.est.tickers).fillna(0).to_numpy()
+    rf = float(md.rf_annual.loc[:dec.date].iloc[-1])
+    return float(w @ dec.est.mu_excess / w.sum()) + rf
+
+
+def forecast_vs_outcome(nav: pd.Series, log_rows: list[dict], min_n: int = 12) -> dict | None:
+    """Snitt av forventet avkastning ved hver rebalansering mot oppnådd avkastning de neste
+    12 månedene. Rebalanseringer uten 12 måneder etterpå er ikke med."""
+    nav = nav.dropna()
+    pairs = []
+    for row in log_rows:
+        after = nav.index[nav.index > pd.Timestamp(row["dato"])]
+        if len(after) == 0:
+            continue
+        start = after[0]
+        end = start + pd.DateOffset(years=1)
+        if end > nav.index[-1]:
+            continue
+        pairs.append((row["forventet"], float(nav.loc[:end].iloc[-1] / nav.loc[start] - 1)))
+    if len(pairs) < min_n:
+        return None
+    exp, real = np.array(pairs).T
+    return {"forventet": round(float(exp.mean()), 4), "oppnadd": round(float(real.mean()), 4), "antall": len(pairs)}
+
+
 def daily_returns(md) -> pd.DataFrame:
     return md.adj.pct_change(fill_method=None).fillna(0.0)
 
@@ -125,6 +152,7 @@ def run_backtest(md, cfg, method, rets=None):
                     "antall": int(len(dec.weights)),
                     "omsetning": round(dec.turnover, 4),
                     "univers": len(dec.uni.tickers),
+                    "forventet": round(expected_return(md, dec), 4),
                 })
     return port, log_rows
 
