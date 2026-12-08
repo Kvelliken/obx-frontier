@@ -111,6 +111,7 @@ men står det et gult varsel i Actions-fanen, trykk **Enable workflow**.
 pip install -r requirements.txt
 python -m pipeline.run --demo      # syntetiske data, ingen nett
 python -m pipeline.run             # ekte data
+python -m pytest tests            # tester (krever: pip install pytest)
 cd site && python -m http.server   # åpne http://localhost:8000
 ```
 
@@ -128,10 +129,11 @@ Ledoit–Wolf.
 
 **Forventet avkastning, to metoder som begge beregnes:**
 - *Black–Litterman:* likevektsavkastning π = δΣw fra markedsvektene i universet
-  (antall aksjer fra Yahoo × kurs), justert mot historiske snitt med usikkerhet lik
-  standardfeilen til snittet. τ = 0,05, δ = 2,5.
+  (antall aksjer på beslutningsdatoen fra Yahoo × kurs), justert mot historiske snitt med
+  usikkerhet lik standardfeilen til snittet. τ = 0,05, δ = 2,5.
 - *Bayes–Stein (Jorion 1986):* historiske snitt krympet mot avkastningen til
-  minimum-varians-porteføljen.
+  minimum-varians-porteføljen. Jo mer støy i snittene, jo mer krymping. Jo mer snittene
+  spriker i forhold til støyen, jo mindre krymping.
 
 **Optimering.** Maks Sharpe-ratio med risikofri rente lik 3 mnd. NIBOR (SSB, tabell
 10701), løst som et konvekst kvadratisk problem med cvxpy/Clarabel. Grenser: kun long,
@@ -148,7 +150,21 @@ handlet beløp. Backtest og live bruker nøyaktig samme kode.
 - *Overlevelsesskjevhet:* backtesten bruker dagens OSEBX-selskaper. Selskaper som gikk
   konkurs eller ble kjøpt opp før i dag er ikke med, så backtesten ser bedre ut enn den
   ville gjort i virkeligheten. Live-sporingen har ikke denne feilen.
-- *Markedsvekter i backtesten* bruker dagens antall aksjer, ikke historisk.
+- *Markedsvekter i Black–Litterman* bygger på antall aksjer slik Yahoo rapporterte det
+  på beslutningsdatoen. Yahoo justerer ikke antallet for senere splitter, så modellen regner
+  det om til samme grunnlag som kursene. Yahoo har lite historikk før 2018 og ingen for noen
+  selskaper. Mangler antallet, eller er markedsverdien over 10 ganger for høy i forhold til
+  omsetningen, brukes omsetning × median av markedsverdi/omsetning for de andre selskapene.
+  Mangler mer enn 20 % av selskapene antall, brukes omsetningen alene. Det gjelder 9 av de
+  første 18 rebalanseringene i backtesten.
+- *Kurser justert for emisjoner:* Yahoo justerer noen kurser bakover også for
+  fortrinnsrettsemisjoner, ikke bare for splitter. Da blir både markedsverdi og omsetning i
+  kroner for lav før emisjonen. For Norwegian Air Shuttle ved utgangen av 2018 gir modellen
+  2,1 mrd. kr i markedsverdi, mot faktisk ca. 8 mrd. kr.
+- *Tidligere feil:* Før desember 2026 brukte modellen dagens antall aksjer også bakover i tid.
+  Norwegian Air Shuttle fikk da 71–89 % av markedsvekten i 2016–2018, og Black–Litterman
+  holdt aksjen på grensen på 20 %. Backtesten for Black–Litterman fra før rettingen er derfor
+  misvisende. Bayes–Stein bruker ikke markedsvekter og ble ikke påvirket.
 - *Yahoo Finance* er gratis, men uoffisiell og har av og til hull eller feil i kursene.
   Åpenbare engangsfeil fjernes automatisk.
 
@@ -169,5 +185,6 @@ pipeline/
   live.py                live-logg
 site/                    nettsiden (HTML, CSS, JS). data/ lages av workflowen
 state/                   live-logg og mellomlager, skrives av workflowen
+tests/                   tester av markedsvektene
 .github/workflows/       GitHub Actions
 ```
